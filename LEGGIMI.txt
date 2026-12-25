@@ -1,0 +1,19 @@
+SER_LAB 3D - Generatore Profili di Stampa
+=========================================
+Crea in un attimo i profili di stampa per la tua stampante 3D e li installa
+nello slicer (OrcaSlicer, Creality Print, Bambu Studio, Anycubic).
+
+COME SI APRE
+- Windows: doppio clic su "Apri (Windows).bat"  (oppure sul file ser_lab_3d.html)
+- Mac/Linux: doppio clic su "Apri (Mac-Linux).command"  (oppure apri ser_lab_3d.html col browser)
+
+Funziona su Windows, Mac e Linux, senza internet.
+
+COME SI USA
+1. Scegli l'obiettivo (funzionale, estetico, rapido, resistente, miniatura).
+2. Scegli stampante, materiale e slicer. Puoi ritoccare i parametri.
+3. "Bullone" ti dà i consigli di stampa.
+4. Scarica l'installer (.bat per Windows, .command per Mac/Linux):
+   si copia il profilo nello slicer da solo. Riavvia lo slicer e lo trovi tra i profili Utente.
+
+Buone stampe!

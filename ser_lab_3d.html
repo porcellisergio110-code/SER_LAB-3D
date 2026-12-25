@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SER_LAB 3D · Generatore Profili di Stampa</title>
+<style>
+  :root{
+    --s900:#0b0f17; --s800:#131a26; --s700:#1c2638; --s600:#273347;
+    --line:#2b3850; --txt:#e8eef7; --mut:#93a4bd;
+    --orange:#f97316; --orangeH:#ea580c; --cyan:#06b6d4; --cyanH:#0891b2;
+    --green:#10b981; --amber:#f59e0b; --red:#ef4444;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:
+    radial-gradient(120% 90% at 50% -10%,#15213a 0%,var(--s900) 60%,#05080f 100%);
+    color:var(--txt); min-height:100%;}
+  a{color:var(--cyan);}
+  .wrap{max-width:1180px; margin:0 auto; padding:18px;}
+  header{display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+    background:linear-gradient(90deg,var(--s800),#0f1726); border:1px solid var(--line);
+    border-radius:18px; padding:16px 20px; margin-bottom:16px;}
+  .brand{font-size:26px; font-weight:800; letter-spacing:.5px;}
+  .brand .o{color:var(--orange);} .brand .c{color:var(--cyan);}
+  .brand small{display:block; font-size:12px; font-weight:600; color:var(--mut); letter-spacing:2px; margin-top:2px;}
+  .op{margin-left:auto; display:flex; align-items:center; gap:8px; background:var(--s700);
+    border:1px solid var(--line); border-radius:12px; padding:8px 12px;}
+  .op input{background:transparent; border:none; color:#fff; font-size:15px; width:160px; outline:none;}
+  .btn{border:none; border-radius:12px; cursor:pointer; font-weight:700; font-size:15px;
+    padding:12px 18px; transition:transform .06s, background .15s;}
+  .btn:active{transform:scale(.97);}
+  .btn.ghost{background:var(--s700); color:var(--txt); border:1px solid var(--line);}
+  .btn.orange{background:linear-gradient(180deg,var(--orange),var(--orangeH)); color:#fff;}
+  .btn.cyan{background:var(--cyan); color:#042027;}
+  .btn.block{width:100%; display:flex; align-items:center; justify-content:center; gap:10px; padding:16px;}
+  .grid{display:grid; grid-template-columns:1.3fr 1fr; gap:16px;}
+  @media (max-width:900px){ .grid{grid-template-columns:1fr;} }
+  .card{background:var(--s800); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px;}
+  h2{font-size:14px; text-transform:uppercase; letter-spacing:1.5px; color:var(--cyan); margin:0 0 14px; font-weight:800;}
+  label{display:block; font-size:14px; color:var(--mut); margin:12px 0 6px; font-weight:600;}
+  select,input[type=text],input[type=number]{width:100%; background:var(--s900); border:1px solid var(--line);
+    color:#fff; border-radius:12px; padding:12px; font-size:16px; outline:none;}
+  select:focus,input:focus{border-color:var(--cyan);}
+  .goals{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px;}
+  .goal{background:var(--s900); border:2px solid var(--line); border-radius:14px; padding:14px; cursor:pointer; text-align:center; transition:border .15s, background .15s;}
+  .goal:hover{border-color:var(--cyanH);}
+  .goal.on{border-color:var(--orange); background:#1b1205;}
+  .goal .ic{font-size:34px;} .goal .t{font-weight:800; margin-top:6px; font-size:16px;} .goal .d{font-size:12px; color:var(--mut); margin-top:3px;}
+  .params{display:grid; grid-template-columns:repeat(2,1fr); gap:10px;}
+  @media (max-width:560px){ .params{grid-template-columns:1fr;} }
+  .pcard{background:var(--s800); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px;}
+  .pcard .name{font-size:18px; font-weight:800;} .pcard .meta{font-size:13px; color:var(--mut); margin-top:3px;}
+  pre{background:var(--s900); border:1px solid var(--line); border-radius:12px; padding:14px; font-size:13px;
+    line-height:1.5; overflow:auto; max-height:340px; white-space:pre; margin:0;}
+  .row{display:flex; gap:10px; flex-wrap:wrap;}
+  .hint{font-size:12px; color:var(--mut); margin-top:6px;}
+  .paths{background:var(--s900); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:12px; margin-top:10px;}
+  .paths div{margin:4px 0; word-break:break-all;} .paths .k{color:var(--mut);}
+  .preset{display:flex; align-items:center; gap:10px; background:var(--s900); border:1px solid var(--line);
+    border-radius:12px; padding:10px 12px; margin-top:8px;}
+  .preset .nm{font-weight:700;} .preset .sub{font-size:12px; color:var(--mut);}
+  .preset .sp{margin-left:auto; display:flex; gap:6px;}
+  .mini{padding:7px 10px; font-size:13px; border-radius:9px;}
+  .bullone{background:linear-gradient(180deg,#10233a,#0c1a2c); border:1px solid var(--cyanH); border-radius:16px; padding:16px;}
+  .bullone .head{display:flex; align-items:center; gap:10px; font-weight:800; font-size:16px; color:var(--cyan); margin-bottom:8px;}
+  .bullone .head .av{font-size:26px;}
+  .bullone .bgoal{font-size:15px; margin:6px 0 10px;}
+  .bullone ul{margin:0; padding-left:20px;} .bullone li{margin:5px 0; font-size:14px; line-height:1.4;}
+  .bullone .bnote{font-size:12px; color:var(--mut); margin-top:10px;}
+  #toast{position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px); opacity:0;
+    background:#0a1320; border:1px solid var(--cyan); color:#fff; padding:12px 20px; border-radius:12px;
+    font-weight:600; transition:all .25s; pointer-events:none; z-index:50;}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .log{background:var(--s900); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:12px;
+    font-family:monospace; margin-top:10px; max-height:150px; overflow:auto; display:none; white-space:pre-wrap;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="o">SER</span>_<span class="c">LAB</span> 3D<small>GENERATORE PROFILI DI STAMPA</small></div>
+    <div class="op">👤 <input id="operatore" placeholder="Nome operatore…" list="opHist"><datalist id="opHist"></datalist></div>
+    <button class="btn ghost" id="btnReset">↺ Reimposta</button>
+  </header>
+
+  <div class="card">
+    <h2>1 · Obiettivo della stampa</h2>
+    <div class="goals" id="goals"></div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>2 · Stampante e materiale</h2>
+        <label for="selPrinter">Stampante</label>
+        <select id="selPrinter"></select>
+        <div class="pcard" style="margin-top:12px">
+          <div class="name" id="pName">—</div>
+          <div class="meta" id="pMeta">—</div>
+          <div class="meta" id="pProto" style="color:var(--cyan)">—</div>
+        </div>
+        <label for="selMaterial">Materiale</label>
+        <select id="selMaterial"></select>
+        <label for="selSlicer">Slicer (programma di stampa)</label>
+        <select id="selSlicer"></select>
+      </div>
+
+      <div class="card">
+        <h2>3 · Parametri (puoi ritoccarli)</h2>
+        <div class="params" id="params"></div>
+      </div>
+
+      <div class="card bullone" id="bulloneCard">
+        <div class="head"><span class="av">🔩</span> Bullone — consigli di stampa</div>
+        <div id="bullone"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>4 · Profilo generato</h2>
+        <pre id="json"></pre>
+        <div class="row" style="margin-top:12px">
+          <button class="btn ghost" id="btnCopy">📋 Copia JSON</button>
+          <button class="btn ghost" id="btnJson">⬇ Scarica JSON</button>
+        </div>
+        <button class="btn orange block" id="btnInstallWin" style="margin-top:12px">🪟 Installer Windows (.bat)</button>
+        <button class="btn cyan block" id="btnInstallNix" style="margin-top:10px">🍎🐧 Installer Mac / Linux (.command)</button>
+        <p class="hint">Gli installer copiano il profilo nella cartella dello slicer da soli. Il profilo è dentro il file, non serve altro.</p>
+        <div class="paths">
+          <div><span class="k">Windows:</span> <span id="pathWin">—</span></div>
+          <div><span class="k">macOS:</span> <span id="pathMac">—</span></div>
+          <div><span class="k">Linux:</span> <span id="pathLin">—</span></div>
+          <button class="btn ghost mini" id="btnCopyPath" style="margin-top:8px">📎 Copia percorso (per il mio sistema)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>5 · Invia alla stampante in rete</h2>
+        <label for="ip">Indirizzo IP stampante</label>
+        <div class="row">
+          <input id="ip" type="text" placeholder="es. 192.168.1.45" style="flex:1">
+          <button class="btn cyan" id="btnSend">📡 Invia</button>
+        </div>
+        <div class="log" id="log"></div>
+      </div>
+
+      <div class="card">
+        <h2>6 · Profili salvati</h2>
+        <div class="row">
+          <input id="presetName" type="text" placeholder="Nome profilo da salvare…" style="flex:1">
+          <button class="btn ghost" id="btnSave">💾 Salva</button>
+        </div>
+        <div id="presets"></div>
+      </div>
+    </div>
+  </div>
+  <p class="hint" style="text-align:center">SER_LAB 3D — funziona su Windows, Mac e Linux, senza internet.</p>
+</div>
+
+<textarea id="clip" style="position:fixed;left:-9999px;top:-9999px"></textarea>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+
+/* ---------------- DATI ---------------- */
+const PRINTERS=[
+  {id:"creality_k1_se", name:"Creality K1 SE", meta:"Core-XY · ugello 0,4 mm · 220×220×250", proto:"Moonraker / Fluidd (porta :4408 o :7125)", send:ip=>`http://${ip}:4408/server/files/upload`},
+  {id:"flashforge_ad5x", name:"Flashforge Adventurer 5X", meta:"CoreXY · ugello 0,4 mm · 220×220×220", proto:"Flashforge LAN / Orca-Flashforge", send:ip=>`http://${ip}:8898/upload`},
+  {id:"bambu_x1c_p1s", name:"Bambu Lab X1C / P1S", meta:"Core-XY · ugello 0,4 mm · 256×256×256", proto:"Bambu LAN Mode (FTPS :990)", send:ip=>`ftps://${ip}:990/`},
+  {id:"bambu_a1_mini", name:"Bambu Lab A1 mini", meta:"Bed-slinger · ugello 0,4 mm · 180×180×180", proto:"Bambu LAN Mode (FTPS :990)", send:ip=>`ftps://${ip}:990/`},
+  {id:"anycubic_kobra_s1", name:"Anycubic Kobra S1", meta:"Core-XY · ugello 0,4 mm · 250×250×250", proto:"Anycubic LAN / Slicer Next", send:ip=>`http://${ip}/api/v1/profiles/import`}
+];
+const MATERIALS={
+  pla:{code:"PLA", name:"PLA", nozzle:210, bed:60, fan:100, flow:98, retract:0.8},
+  petg:{code:"PETG", name:"PETG", nozzle:235, bed:80, fan:50, flow:95, retract:1.2},
+  abs:{code:"ABS", name:"ABS", nozzle:250, bed:100, fan:10, flow:97, retract:0.8},
+  asa:{code:"ASA", name:"ASA", nozzle:250, bed:100, fan:15, flow:97, retract:0.9},
+  tpu:{code:"TPU", name:"TPU (flessibile)", nozzle:225, bed:45, fan:60, flow:100, retract:0.4}
+};
+const GOALS=[
+  {id:"funzionale", ic:"⚙️", title:"Funzionale", desc:"Robusto e preciso", p:{layerHeight:0.2, wallLoops:4, infillDensity:40, infillPattern:"grid", speedMul:1.0}},
+  {id:"estetico", ic:"✨", title:"Estetico", desc:"Dettagli fini", p:{layerHeight:0.12, wallLoops:3, infillDensity:15, infillPattern:"gyroid", speedMul:0.8}},
+  {id:"rapido", ic:"⚡", title:"Rapido", desc:"Prova veloce", p:{layerHeight:0.28, wallLoops:2, infillDensity:10, infillPattern:"grid", speedMul:1.3}},
+  {id:"resistente", ic:"🛡️", title:"Resistente", desc:"Massima forza", p:{layerHeight:0.2, wallLoops:5, infillDensity:60, infillPattern:"honeycomb", speedMul:0.9}},
+  {id:"miniatura", ic:"🔎", title:"Miniatura", desc:"Pezzi piccoli", p:{layerHeight:0.08, wallLoops:3, infillDensity:20, infillPattern:"gyroid", speedMul:0.7}}
+];
+const SLICERS={
+  orcaslicer:{name:"OrcaSlicer",
+    win:"%APPDATA%\\OrcaSlicer\\user\\default\\process",
+    mac:"~/Library/Application Support/OrcaSlicer/user/default/process",
+    lin:"~/.config/OrcaSlicer/user/default/process"},
+  creality_print:{name:"Creality Print",
+    win:"%APPDATA%\\Creality\\Creality Print\\5.0\\user\\default\\process",
+    mac:"~/Library/Application Support/Creality/Creality Print/5.0/user/default/process",
+    lin:"~/.config/Creality/Creality Print/5.0/user/default/process"},
+  bambu_studio:{name:"Bambu Studio",
+    win:"%APPDATA%\\BambuStudio\\user\\default\\process",
+    mac:"~/Library/Application Support/BambuStudio/user/default/process",
+    lin:"~/.config/BambuStudio/user/default/process"},
+  anycubic_next:{name:"Anycubic Slicer Next",
+    win:"%APPDATA%\\AnycubicSlicerNext\\user\\default\\process",
+    mac:"~/Library/Application Support/AnycubicSlicerNext/user/default/process",
+    lin:"~/.config/AnycubicSlicerNext/user/default/process"}
+};
+/* Bullone: consigli offline per materiale e obiettivo */
+const BULLONE_MAT={
+  pla:["Materiale facile: ventola al 100% e via.","Piatto a circa 60°, niente camera chiusa.","Se gli angoli si alzano, metti uno skirt o pulisci il piatto."],
+  petg:["Abbassa la ventola (~50%): troppa aria lo rende fragile.","Ritrazione corta per evitare i fili (stringing).","Se gli strati non si attaccano, alza di 5° l'ugello."],
+  abs:["Serve una camera chiusa e niente correnti d'aria.","Ventola quasi spenta, piatto a 100°.","Usa un brim: tende a staccarsi dagli angoli."],
+  asa:["Come l'ABS ma regge meglio il sole.","Camera chiusa e piatto bello caldo.","Ventola bassa, altrimenti si spacca tra gli strati."],
+  tpu:["Vai piano: 20-30 mm/s.","Ritrazione quasi a zero: è gommoso e fa fili.","Con estrusore diretto viene molto meglio."]
+};
+const BULLONE_GOAL={
+  funzionale:"Pezzo che deve reggere: pareti e riempimento equilibrati, va bene così.",
+  estetico:"Per la bellezza: strati bassi e un po' più lento, ci mette di più ma viene liscio.",
+  rapido:"Prova veloce: strati alti e poco riempimento. Non per pezzi definitivi.",
+  resistente:"Massima forza: ho alzato pareti e riempimento, conviene rallentare un filo.",
+  miniatura:"Pezzi piccoli: strati molto bassi e raffredda bene tra uno e l'altro."
+};
+const K_PRESETS="serlab3d_presets_v1", K_OP="serlab3d_operatore_v1", K_OPH="serlab3d_op_hist_v1", K_IP="serlab3d_ip_v1";
+
+/* ---------------- STATO ---------------- */
+let goalId="funzionale";
+const state={printer:"creality_k1_se", slicer:"orcaslicer", material:"pla",
+  layerHeight:0.2, wallLoops:4, infillDensity:40, infillPattern:"grid",
+  nozzleTemp:210, bedTemp:60, printSpeed:120, fanSpeed:100, retractLen:0.8, flowRatio:98,
+  bedAdhesion:"skirt"};
+
+/* ---------------- OS ---------------- */
+function osType(){
+  const s=(navigator.userAgent+" "+(navigator.platform||"")).toLowerCase();
+  if(/win/.test(s)) return "win";
+  if(/mac|iphone|ipad/.test(s)) return "mac";
+  return "lin";
+}
+function osName(o){return o==="win"?"Windows":o==="mac"?"macOS":"Linux";}
+
+/* ---------------- HELPERS ---------------- */
+function printer(){return PRINTERS.find(p=>p.id===state.printer)||PRINTERS[0];}
+function goal(){return GOALS.find(g=>g.id===goalId)||GOALS[0];}
+function mat(){return MATERIALS[state.material];}
+function slicer(){return SLICERS[state.slicer]||SLICERS.orcaslicer;}
+function operatore(){return ($("operatore").value.trim())||"Operatore";}
+
+function toast(msg,col){const t=$("toast"); t.textContent=msg; t.style.borderColor=col||"var(--cyan)";
+  t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),1800);}
+function copia(txt,msg){const c=$("clip"); c.value=txt; c.select();
+  try{document.execCommand("copy"); toast(msg||"Copiato!");}catch(e){toast("Copia non riuscita","var(--amber)");}}
+
+/* ---------------- RENDER ---------------- */
+function renderGoals(){
+  $("goals").innerHTML=GOALS.map(g=>
+    `<div class="goal${g.id===goalId?' on':''}" data-g="${g.id}"><div class="ic">${g.ic}</div><div class="t">${g.title}</div><div class="d">${g.desc}</div></div>`).join("");
+  document.querySelectorAll(".goal").forEach(el=>el.onclick=()=>{goalId=el.dataset.g; applyGoal(); renderGoals();});
+}
+function fillSelect(sel,items){ $(sel).innerHTML=items.map(([v,t])=>`<option value="${v}">${t}</option>`).join(""); }
+
+function applyGoal(){
+  const p=goal().p, m=mat();
+  state.layerHeight=p.layerHeight; state.wallLoops=p.wallLoops;
+  state.infillDensity=p.infillDensity; state.infillPattern=p.infillPattern;
+  state.nozzleTemp=m.nozzle; state.bedTemp=m.bed; state.fanSpeed=m.fan;
+  state.flowRatio=m.flow; state.retractLen=m.retract;
+  state.printSpeed=Math.round(120*p.speedMul);
+  renderParams(); renderJSON(); renderBullone();
+}
+
+const PARAMS=[
+  ["layerHeight","Altezza layer (mm)",0.04,0.4,0.02],
+  ["wallLoops","Numero pareti",1,8,1],
+  ["infillDensity","Riempimento (%)",0,100,5],
+  ["nozzleTemp","Temp. ugello (°C)",150,320,5],
+  ["bedTemp","Temp. piatto (°C)",0,120,5],
+  ["printSpeed","Velocità (mm/s)",10,500,5],
+  ["fanSpeed","Ventola (%)",0,100,5],
+  ["retractLen","Ritrazione (mm)",0,8,0.1],
+  ["flowRatio","Flusso (%)",80,120,1]
+];
+function renderParams(){
+  let h=PARAMS.map(([k,lab,mn,mx,st])=>
+    `<div><label>${lab}</label><input type="number" data-k="${k}" value="${state[k]}" min="${mn}" max="${mx}" step="${st}"></div>`).join("");
+  h+=`<div><label>Trama riempimento</label><select data-k="infillPattern">
+      ${["grid","gyroid","honeycomb","cubic","lines"].map(v=>`<option value="${v}"${state.infillPattern===v?' selected':''}>${v}</option>`).join("")}</select></div>`;
+  h+=`<div><label>Adesione al piatto</label><select data-k="bedAdhesion">
+      ${[["skirt","Skirt"],["brim_5","Brim 5 mm"],["none","Nessuna"]].map(([v,t])=>`<option value="${v}"${state.bedAdhesion===v?' selected':''}>${t}</option>`).join("")}</select></div>`;
+  $("params").innerHTML=h;
+  document.querySelectorAll('#params [data-k]').forEach(el=>el.oninput=()=>{
+    const k=el.dataset.k; state[k]= el.type==="number"? parseFloat(el.value): el.value; renderJSON(); renderBullone();});
+}
+
+function renderBullone(){
+  const m=mat(), tips=BULLONE_MAT[state.material]||[];
+  $("bullone").innerHTML =
+    `<p class="bgoal">${BULLONE_GOAL[goalId]||""}</p>`+
+    `<ul>${tips.map(t=>`<li>${t}</li>`).join("")}</ul>`+
+    `<p class="bnote">Impostazioni ${m.name}: ugello ${state.nozzleTemp}°, piatto ${state.bedTemp}°, ventola ${state.fanSpeed}%.</p>`;
+}
+
+function updatePrinter(){
+  const p=printer();
+  $("pName").textContent=p.name; $("pMeta").textContent=p.meta;
+  $("pProto").textContent="Rete: "+p.proto;
+}
+function updatePaths(){
+  const s=slicer();
+  $("pathWin").textContent=s.win; $("pathMac").textContent=s.mac; $("pathLin").textContent=s.lin;
+}
+
+function safeName(){
+  const clean=s=>String(s).replace(/[^a-zA-Z0-9]+/g,"_");
+  return `${clean(printer().name)}_${mat().code}_${clean(goal().title)}_${clean(operatore())}.json`;
+}
+function profileObject(){
+  const p=printer(), g=goal(), m=mat();
+  return {
+    type:"process",
+    name:`${p.name} - ${g.title} (${m.name}) [${operatore()}]`,
+    from:"User", operator:operatore(), created_at:new Date().toISOString(),
+    slicer_target:slicer().name, compatible_printers:[p.name], material:m.name,
+    layer_height:String(state.layerHeight),
+    initial_layer_height:String(Math.max(state.layerHeight,0.2)),
+    wall_loops:String(state.wallLoops),
+    top_shell_layers:String(Math.max(3,state.wallLoops)),
+    bottom_shell_layers:String(Math.max(3,state.wallLoops)),
+    sparse_infill_density:state.infillDensity+"%",
+    sparse_infill_pattern:state.infillPattern,
+    nozzle_temperature:String(state.nozzleTemp),
+    hot_plate_temp:String(state.bedTemp),
+    outer_wall_speed:String(Math.round(state.printSpeed*0.5)),
+    inner_wall_speed:String(Math.round(state.printSpeed*0.8)),
+    sparse_infill_speed:String(state.printSpeed),
+    fan_max_speed:String(state.fanSpeed),
+    retraction_length:String(state.retractLen),
+    flow_ratio:String((state.flowRatio/100).toFixed(2)),
+    brim_type: state.bedAdhesion==="brim_5"?"outer_only":"no_brim",
+    brim_width: state.bedAdhesion==="brim_5"?"5":"0",
+    skirt_loops: state.bedAdhesion==="skirt"?"2":"0"
+  };
+}
+function renderJSON(){ $("json").textContent=JSON.stringify(profileObject(),null,2); }
+
+/* ---------------- DOWNLOAD ---------------- */
+function scarica(nome, testo, tipo){
+  const blob=new Blob([testo],{type:(tipo||"text/plain")+";charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=nome;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{document.body.removeChild(a); URL.revokeObjectURL(url);},1200);
+}
+function downloadJson(){ scarica(safeName(), JSON.stringify(profileObject(),null,2), "application/json"); toast("JSON scaricato"); }
+
+function installerWin(){
+  const s=slicer(), json=JSON.stringify(profileObject(),null,2), file=safeName();
+  const b64=btoa(unescape(encodeURIComponent(json)));
+  const sub=s.win.replace("%APPDATA%\\","");
+  const bat=[
+    "@echo off","chcp 65001 >nul",
+    "echo ===================================================",
+    "echo SER_LAB 3D - Installazione profilo in "+s.name,
+    "echo Operatore: "+operatore(),
+    "echo ===================================================",
+    'set "TARGET=%APPDATA%\\'+sub+'"',
+    'if not exist "%TARGET%" mkdir "%TARGET%"',
+    'powershell -NoProfile -Command "[IO.File]::WriteAllBytes(\'%TARGET%\\'+file+'\', [Convert]::FromBase64String(\''+b64+'\'))"',
+    "if %ERRORLEVEL% EQU 0 (",
+    '  echo [OK] Profilo copiato in: %TARGET%',
+    "  echo Riavvia "+s.name+" e lo trovi tra i profili Utente.",
+    ") else (",
+    "  echo [ERRORE] Scrittura non riuscita. Verifica i permessi.",
+    ")",
+    "pause"
+  ].join("\r\n");
+  scarica("Installa_profilo_"+file.replace(/\.json$/,"")+".bat", bat, "application/bat");
+  toast("Installer Windows scaricato","var(--orange)");
+}
+function installerNix(){
+  const s=slicer(), json=JSON.stringify(profileObject(),null,2), file=safeName();
+  const sh=[
+    "#!/bin/bash",
+    'echo "==================================================="',
+    'echo "SER_LAB 3D - Installazione profilo in '+s.name+'"',
+    'echo "Operatore: '+operatore()+'"',
+    'echo "==================================================="',
+    'case "$(uname)" in',
+    '  Darwin) TARGET="'+s.mac.replace("~","$HOME")+'" ;;',
+    '  *)      TARGET="'+s.lin.replace("~","$HOME")+'" ;;',
+    'esac',
+    'mkdir -p "$TARGET"',
+    "cat > \"$TARGET/"+file+"\" <<'SERLABEOF'",
+    json,
+    "SERLABEOF",
+    'echo "[OK] Profilo copiato in: $TARGET"',
+    'echo "Riavvia '+s.name+' e lo trovi tra i profili Utente."',
+    'read -p "Premi Invio per chiudere..."'
+  ].join("\n");
+  scarica("Installa_profilo_"+file.replace(/\.json$/,"")+".command", sh, "application/x-sh");
+  toast("Installer Mac/Linux scaricato","var(--cyan)");
+}
+
+/* ---------------- INVIO STAMPANTE (simulazione sicura) ---------------- */
+function inviaStampante(){
+  const ip=$("ip").value.trim();
+  const box=$("log"); box.style.display="block";
+  if(!ip){ box.textContent="Scrivi prima l'indirizzo IP della stampante."; return; }
+  lsSet(K_IP,ip);
+  const p=printer(), url=p.send(ip);
+  const t=new Date().toLocaleTimeString("it-IT");
+  box.textContent=`[${t}] Operatore: ${operatore()}\n→ Stampante: ${p.name}\n→ Indirizzo: ${url}\n→ File: ${safeName()}`;
+  setTimeout(()=>{ box.textContent+=`\n✓ Profilo pronto per l'invio (${p.proto}).\nSuggerimento: usa l'installer, è il modo più sicuro.`;
+    toast("Profilo pronto per "+p.name); },600);
+}
+
+/* ---------------- PRESET ---------------- */
+function leggiPreset(){ try{return JSON.parse(lsGet(K_PRESETS))||[];}catch(e){return [];} }
+function salvaPreset(){
+  const nm=$("presetName").value.trim(); if(!nm){toast("Dai un nome al profilo","var(--amber)");return;}
+  const list=leggiPreset();
+  list.unshift({id:Date.now(), nome:nm, operatore:operatore(), data:new Date().toLocaleDateString("it-IT"),
+    goalId, state:{...state}});
+  lsSet(K_PRESETS, JSON.stringify(list.slice(0,30)));
+  $("presetName").value=""; renderPresets(); toast("Profilo salvato");
+}
+function renderPresets(){
+  const list=leggiPreset();
+  $("presets").innerHTML = list.length? list.map(x=>
+    `<div class="preset"><div><div class="nm">${x.nome}</div><div class="sub">${x.operatore} · ${x.data}</div></div>
+     <div class="sp"><button class="btn cyan mini" data-load="${x.id}">Carica</button>
+     <button class="btn ghost mini" data-del="${x.id}">✕</button></div></div>`).join("")
+    : '<p class="hint">Nessun profilo salvato.</p>';
+  document.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{
+    const x=leggiPreset().find(y=>y.id==b.dataset.load); if(!x)return;
+    goalId=x.goalId; Object.assign(state,x.state);
+    $("selPrinter").value=state.printer; $("selMaterial").value=state.material; $("selSlicer").value=state.slicer;
+    updatePrinter(); updatePaths(); renderGoals(); renderParams(); renderJSON(); renderBullone(); toast("Profilo caricato");});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    lsSet(K_PRESETS, JSON.stringify(leggiPreset().filter(y=>y.id!=b.dataset.del)));
+    renderPresets();});
+}
+
+/* ---------------- OPERATORE ---------------- */
+function opHist(){ try{return JSON.parse(lsGet(K_OPH))||[];}catch(e){return [];} }
+function initOperatore(){
+  $("operatore").value=lsGet(K_OP)||"Sergio";
+  $("opHist").innerHTML=opHist().map(n=>`<option value="${n}">`).join("");
+  $("operatore").oninput=()=>{lsSet(K_OP,$("operatore").value.trim()); renderJSON();};
+  $("operatore").onblur=()=>{const n=$("operatore").value.trim(); if(!n)return;
+    const h=opHist(); if(!h.includes(n)){h.unshift(n); lsSet(K_OPH,JSON.stringify(h.slice(0,10)));
+    $("opHist").innerHTML=opHist().map(x=>`<option value="${x}">`).join("");}};
+}
+
+/* ---------------- AVVIO ---------------- */
+function init(){
+  fillSelect("selPrinter", PRINTERS.map(p=>[p.id,p.name]));
+  fillSelect("selMaterial", Object.entries(MATERIALS).map(([k,m])=>[k,m.name]));
+  fillSelect("selSlicer", Object.entries(SLICERS).map(([k,s])=>[k,s.name]));
+  $("selPrinter").value=state.printer; $("selMaterial").value=state.material; $("selSlicer").value=state.slicer;
+  $("selPrinter").onchange=e=>{state.printer=e.target.value; updatePrinter(); renderJSON(); renderBullone();};
+  $("selMaterial").onchange=e=>{state.material=e.target.value; applyGoal();};
+  $("selSlicer").onchange=e=>{state.slicer=e.target.value; updatePaths(); renderJSON();};
+  $("btnReset").onclick=()=>{applyGoal(); toast("Parametri reimpostati");};
+  $("btnCopy").onclick=()=>copia(JSON.stringify(profileObject(),null,2),"JSON copiato");
+  $("btnJson").onclick=downloadJson;
+  $("btnInstallWin").onclick=installerWin;
+  $("btnInstallNix").onclick=installerNix;
+  $("btnCopyPath").onclick=()=>{const o=osType(); const s=slicer(); copia(o==="win"?s.win:o==="mac"?s.mac:s.lin, "Percorso "+osName(o)+" copiato");};
+  $("btnSend").onclick=inviaStampante;
+  $("btnSave").onclick=salvaPreset;
+  $("ip").value=lsGet(K_IP)||"";
+  initOperatore(); renderGoals(); updatePrinter(); updatePaths(); applyGoal(); renderPresets();
+}
+init();
+</script>
+</body>
+</html>
