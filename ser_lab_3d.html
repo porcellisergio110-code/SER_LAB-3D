@@ -74,6 +74,11 @@
   #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
   .log{background:var(--s900); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:12px;
     font-family:monospace; margin-top:10px; max-height:150px; overflow:auto; display:none; white-space:pre-wrap;}
+  .linea{display:flex; justify-content:space-between; align-items:baseline; gap:14px; padding:7px 0; border-bottom:1px solid var(--line); font-size:14px;}
+  .linea:last-child{border-bottom:none;}
+  .linea .et{color:var(--mut); flex:0 0 auto;}
+  .linea .val{font-weight:700; text-align:right;}
+  .linea .val.ok{color:var(--green);} .linea .val.no{color:var(--amber);}
 </style>
 </head>
 <body>
@@ -192,6 +197,7 @@
 const $=id=>document.getElementById(id);
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 
 /* ---------------- DATI ---------------- */
 const PRINTERS=[
