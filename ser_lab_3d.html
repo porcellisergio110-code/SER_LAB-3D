@@ -89,6 +89,29 @@
     <div class="goals" id="goals"></div>
   </div>
 
+  <div class="card">
+    <h2>🧩 Oggetto da stampare (facoltativo)</h2>
+    <p class="hint" style="margin-top:0">Scegli cosa stai stampando: imposto i parametri adatti. Puoi anche caricare il file 3D per vedere le misure e se entra nella stampante.</p>
+    <div class="goals" id="oggetti" style="margin-bottom:12px"></div>
+    <div class="row" style="align-items:center">
+      <button class="btn cyan" id="btnFile">📥 Carica oggetto (STL / OBJ / 3MF)</button>
+      <span class="hint" id="fileInfo">nessun file caricato</span>
+    </div>
+    <input id="file3d" type="file" accept=".stl,.obj,.3mf" style="display:none">
+    <div id="oggettoInfo" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>📚 Libreria modelli — dove trovare oggetti</h2>
+    <p class="hint" style="margin-top:0">Modelli 3D gratis da scaricare (si aprono nel browser). Scarichi l'STL, lo carichi qui sopra e prepari la stampa.</p>
+    <div class="row">
+      <a class="btn ghost" style="text-decoration:none" href="https://www.printables.com" target="_blank" rel="noopener">Printables</a>
+      <a class="btn ghost" style="text-decoration:none" href="https://makerworld.com" target="_blank" rel="noopener">MakerWorld</a>
+      <a class="btn ghost" style="text-decoration:none" href="https://www.thingiverse.com" target="_blank" rel="noopener">Thingiverse</a>
+      <a class="btn ghost" style="text-decoration:none" href="https://thangs.com" target="_blank" rel="noopener">Thangs</a>
+    </div>
+  </div>
+
   <div class="grid">
     <div>
       <div class="card">
@@ -128,6 +151,8 @@
         <button class="btn orange block" id="btnInstallWin" style="margin-top:12px">🪟 Installer Windows (.bat)</button>
         <button class="btn cyan block" id="btnInstallNix" style="margin-top:10px">🍎🐧 Installer Mac / Linux (.command)</button>
         <p class="hint">Gli installer copiano il profilo nella cartella dello slicer da soli. Il profilo è dentro il file, non serve altro.</p>
+        <button class="btn block" id="btnStampa" style="margin-top:12px;background:linear-gradient(180deg,#10b981,#0e9f6e);color:#04231a">🖨️ Prepara la stampa</button>
+        <div id="passi"></div>
         <div class="paths">
           <div><span class="k">Windows:</span> <span id="pathWin">—</span></div>
           <div><span class="k">macOS:</span> <span id="pathMac">—</span></div>
@@ -170,11 +195,11 @@ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 
 /* ---------------- DATI ---------------- */
 const PRINTERS=[
-  {id:"creality_k1_se", name:"Creality K1 SE", meta:"Core-XY · ugello 0,4 mm · 220×220×250", proto:"Moonraker / Fluidd (porta :4408 o :7125)", send:ip=>`http://${ip}:4408/server/files/upload`},
-  {id:"flashforge_ad5x", name:"Flashforge Adventurer 5X", meta:"CoreXY · ugello 0,4 mm · 220×220×220", proto:"Flashforge LAN / Orca-Flashforge", send:ip=>`http://${ip}:8898/upload`},
-  {id:"bambu_x1c_p1s", name:"Bambu Lab X1C / P1S", meta:"Core-XY · ugello 0,4 mm · 256×256×256", proto:"Bambu LAN Mode (FTPS :990)", send:ip=>`ftps://${ip}:990/`},
-  {id:"bambu_a1_mini", name:"Bambu Lab A1 mini", meta:"Bed-slinger · ugello 0,4 mm · 180×180×180", proto:"Bambu LAN Mode (FTPS :990)", send:ip=>`ftps://${ip}:990/`},
-  {id:"anycubic_kobra_s1", name:"Anycubic Kobra S1", meta:"Core-XY · ugello 0,4 mm · 250×250×250", proto:"Anycubic LAN / Slicer Next", send:ip=>`http://${ip}/api/v1/profiles/import`}
+  {id:"creality_k1_se", name:"Creality K1 SE", meta:"Core-XY · ugello 0,4 mm · 220×220×250", vol:[220,220,250], proto:"Moonraker / Fluidd (porta :4408 o :7125)", send:ip=>`http://${ip}:4408/server/files/upload`},
+  {id:"flashforge_ad5x", name:"Flashforge Adventurer 5X", meta:"CoreXY · ugello 0,4 mm · 220×220×220", vol:[220,220,220], proto:"Flashforge LAN / Orca-Flashforge", send:ip=>`http://${ip}:8898/upload`},
+  {id:"bambu_x1c_p1s", name:"Bambu Lab X1C / P1S", meta:"Core-XY · ugello 0,4 mm · 256×256×256", vol:[256,256,256], proto:"Bambu LAN Mode (FTPS :990)", send:ip=>`ftps://${ip}:990/`},
+  {id:"bambu_a1_mini", name:"Bambu Lab A1 mini", meta:"Bed-slinger · ugello 0,4 mm · 180×180×180", vol:[180,180,180], proto:"Bambu LAN Mode (FTPS :990)", send:ip=>`ftps://${ip}:990/`},
+  {id:"anycubic_kobra_s1", name:"Anycubic Kobra S1", meta:"Core-XY · ugello 0,4 mm · 250×250×250", vol:[250,250,250], proto:"Anycubic LAN / Slicer Next", send:ip=>`http://${ip}/api/v1/profiles/import`}
 ];
 const MATERIALS={
   pla:{code:"PLA", name:"PLA", nozzle:210, bed:60, fan:100, flow:98, retract:0.8},
@@ -345,6 +370,72 @@ function profileObject(){
 }
 function renderJSON(){ $("json").textContent=JSON.stringify(profileObject(),null,2); }
 
+/* ---------------- OGGETTO DA STAMPARE ---------------- */
+const OGGETTI=[
+  {id:"statuetta", ic:"🗿", title:"Statuetta", desc:"figure, personaggi", goal:"estetico"},
+  {id:"prototipo", ic:"🧪", title:"Prototipo", desc:"prova veloce", goal:"rapido"},
+  {id:"meccanico", ic:"⚙️", title:"Pezzo meccanico", desc:"deve reggere", goal:"resistente"},
+  {id:"incastro", ic:"🔩", title:"Da incastrare", desc:"preciso", goal:"funzionale"},
+  {id:"vaso", ic:"🏺", title:"Vaso / deco", desc:"estetico", goal:"estetico"},
+  {id:"miniatura2", ic:"🔎", title:"Miniatura", desc:"piccolo e fine", goal:"miniatura"}
+];
+let oggettoNome="", oggettoDim=null;
+function renderOggetti(){
+  $("oggetti").innerHTML=OGGETTI.map(o=>`<div class="goal" data-o="${o.id}"><div class="ic">${o.ic}</div><div class="t">${o.title}</div><div class="d">${o.desc}</div></div>`).join("");
+  document.querySelectorAll('#oggetti .goal').forEach(el=>el.onclick=()=>{
+    const o=OGGETTI.find(x=>x.id===el.dataset.o); if(!o)return;
+    document.querySelectorAll('#oggetti .goal').forEach(g=>g.classList.remove('on')); el.classList.add('on');
+    goalId=o.goal; applyGoal(); renderGoals();
+    toast("Imposto per: "+o.title);
+  });
+}
+function analizzaSTL(buf){
+  const dv=new DataView(buf); let n=0,bin=false;
+  if(buf.byteLength>84){ n=dv.getUint32(80,true); if(84+n*50===buf.byteLength) bin=true; }
+  let a=[Infinity,Infinity,Infinity], b=[-Infinity,-Infinity,-Infinity], tri=0;
+  const acc=(x,y,z)=>{const v=[x,y,z];for(let i=0;i<3;i++){if(v[i]<a[i])a[i]=v[i];if(v[i]>b[i])b[i]=v[i];}};
+  if(bin){ tri=n; let o=84; for(let i=0;i<n;i++){ o+=12; for(let k=0;k<3;k++){acc(dv.getFloat32(o,true),dv.getFloat32(o+4,true),dv.getFloat32(o+8,true)); o+=12;} o+=2; } }
+  else { const t=new TextDecoder().decode(buf); const re=/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g; let m; while((m=re.exec(t))){acc(parseFloat(m[1]),parseFloat(m[2]),parseFloat(m[3]));} tri=(t.match(/facet normal/g)||[]).length; }
+  if(!isFinite(a[0])) return null;
+  return {x:+(b[0]-a[0]).toFixed(1), y:+(b[1]-a[1]).toFixed(1), z:+(b[2]-a[2]).toFixed(1), tri};
+}
+function analizzaOBJ(txt){
+  let a=[Infinity,Infinity,Infinity], b=[-Infinity,-Infinity,-Infinity];
+  const re=/^v\s+(\S+)\s+(\S+)\s+(\S+)/gm; let m;
+  while((m=re.exec(txt))){ const v=[parseFloat(m[1]),parseFloat(m[2]),parseFloat(m[3])]; for(let i=0;i<3;i++){if(v[i]<a[i])a[i]=v[i];if(v[i]>b[i])b[i]=v[i];} }
+  if(!isFinite(a[0])) return null;
+  return {x:+(b[0]-a[0]).toFixed(1), y:+(b[1]-a[1]).toFixed(1), z:+(b[2]-a[2]).toFixed(1), tri:(txt.match(/^f\s/gm)||[]).length};
+}
+function mostraOggetto(){
+  const box=$("oggettoInfo"); if(!box) return;
+  if(!oggettoNome){ box.innerHTML=""; return; }
+  let h=`<div class="linea"><span class="et">File</span><span class="val">${esc(oggettoNome)}</span></div>`;
+  if(oggettoDim){
+    const p=printer(), v=p.vol||[999,999,999];
+    const entra = oggettoDim.x<=v[0] && oggettoDim.y<=v[1] && oggettoDim.z<=v[2];
+    h+=`<div class="linea"><span class="et">Misure (L×P×H)</span><span class="val">${oggettoDim.x} × ${oggettoDim.y} × ${oggettoDim.z} mm</span></div>`;
+    h+=`<div class="linea"><span class="et">Entra nella ${esc(p.name)}?</span><span class="val ${entra?'ok':'no'}">${entra?'✅ sì':'⚠️ troppo grande — ruota o riduci'} (max ${v[0]}×${v[1]}×${v[2]})</span></div>`;
+    if(oggettoDim.tri) h+=`<div class="linea"><span class="et">Triangoli</span><span class="val">${oggettoDim.tri.toLocaleString('it-IT')}</span></div>`;
+  } else {
+    h+=`<div class="hint">Misure non leggibili per questo formato (va bene lo stesso per stampare).</div>`;
+  }
+  box.innerHTML=h;
+}
+function preparaStampa(){
+  const o=osType();
+  if(o==="win") installerWin(); else installerNix();
+  const nome = oggettoNome ? '"'+esc(oggettoNome)+'"' : "il tuo oggetto";
+  $("passi").innerHTML =
+    '<div class="card" style="margin-top:12px;background:#0e1c44">'+
+    '<h2 style="color:var(--green)">Come stampare, passo passo</h2>'+
+    '<div class="linea"><span class="et">1</span><span class="val" style="font-weight:600;text-align:left">Lancia l\'installer appena scaricato: mette il profilo nello slicer.</span></div>'+
+    '<div class="linea"><span class="et">2</span><span class="val" style="font-weight:600;text-align:left">Apri '+esc(slicer().name)+' e carica '+nome+'.</span></div>'+
+    '<div class="linea"><span class="et">3</span><span class="val" style="font-weight:600;text-align:left">Scegli il profilo SER_LAB appena installato.</span></div>'+
+    '<div class="linea"><span class="et">4</span><span class="val" style="font-weight:600;text-align:left">Premi «Slice» e poi «Stampa» (o invia alla stampante).</span></div>'+
+    '</div>';
+  toast("Profilo scaricato: segui i passi qui sotto");
+}
+
 /* ---------------- DOWNLOAD ---------------- */
 function scarica(nome, testo, tipo){
   const blob=new Blob([testo],{type:(tipo||"text/plain")+";charset=utf-8"});
@@ -460,7 +551,7 @@ function init(){
   fillSelect("selMaterial", Object.entries(MATERIALS).map(([k,m])=>[k,m.name]));
   fillSelect("selSlicer", Object.entries(SLICERS).map(([k,s])=>[k,s.name]));
   $("selPrinter").value=state.printer; $("selMaterial").value=state.material; $("selSlicer").value=state.slicer;
-  $("selPrinter").onchange=e=>{state.printer=e.target.value; updatePrinter(); renderJSON(); renderBullone();};
+  $("selPrinter").onchange=e=>{state.printer=e.target.value; updatePrinter(); renderJSON(); renderBullone(); mostraOggetto();};
   $("selMaterial").onchange=e=>{state.material=e.target.value; applyGoal();};
   $("selSlicer").onchange=e=>{state.slicer=e.target.value; updatePaths(); renderJSON();};
   $("btnReset").onclick=()=>{applyGoal(); toast("Parametri reimpostati");};
@@ -471,8 +562,23 @@ function init(){
   $("btnCopyPath").onclick=()=>{const o=osType(); const s=slicer(); copia(o==="win"?s.win:o==="mac"?s.mac:s.lin, "Percorso "+osName(o)+" copiato");};
   $("btnSend").onclick=inviaStampante;
   $("btnSave").onclick=salvaPreset;
+  $("btnStampa").onclick=preparaStampa;
+  $("btnFile").onclick=()=>$("file3d").click();
+  $("file3d").onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    oggettoNome=f.name; $("fileInfo").textContent=f.name;
+    const nl=f.name.toLowerCase();
+    const r=new FileReader();
+    r.onload=ev=>{ const buf=ev.target.result;
+      oggettoDim = nl.endsWith(".stl") ? analizzaSTL(buf)
+                 : nl.endsWith(".obj") ? analizzaOBJ(new TextDecoder().decode(buf))
+                 : null;
+      mostraOggetto(); toast("Oggetto caricato");
+    };
+    r.readAsArrayBuffer(f);
+  };
   $("ip").value=lsGet(K_IP)||"";
-  initOperatore(); renderGoals(); updatePrinter(); updatePaths(); applyGoal(); renderPresets();
+  initOperatore(); renderGoals(); renderOggetti(); updatePrinter(); updatePaths(); applyGoal(); renderPresets();
 }
 init();
 </script>
